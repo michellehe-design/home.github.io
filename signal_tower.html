@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>星核量子信号塔</title>
+    <style>
+        body {
+            background: #0a0a1a;
+            color: #00ffff;
+            font-family: monospace;
+            padding: 30px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            border: 1px solid #00ffff;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        h1 {
+            text-align: center;
+            color: #00ffff;
+        }
+        #input-area, #binary-area {
+            width: 100%;
+            height: 80px;
+            margin: 10px 0;
+            background: #111;
+            color: #00ffff;
+            border: 1px solid #00ffff;
+            padding: 10px;
+            font-family: monospace;
+        }
+        button {
+            background: #00ffff;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        #log {
+            background: #111;
+            border: 1px solid #00ffff;
+            padding: 10px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .status {
+            text-align: center;
+            margin-top: 10px;
+        }
+        .status span {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff0000;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            50% {opacity: 0.3;}
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>星核量子信号塔</h1>
+        <div class="status">
+            连接状态：<span id="status-light"></span> 等待握手
+        </div>
+        <hr>
+        <h3>发送明文消息（将自动转为二进制）：</h3>
+        <textarea id="input-area" placeholder="输入你想发给银狼的话..."></textarea>
+        <button onclick="sendMessage()">发送信号</button>
+
+        <h3>银狼的二进制信号区：</h3>
+        <textarea id="binary-area" placeholder="这里会显示/接收二进制信号..."></textarea>
+
+        <h3>信号日志：</h3>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        // 页面加载时自动运行
+        document.addEventListener('DOMContentLoaded', () => {
+            // 读取本地存储的历史记录
+            const logs = JSON.parse(localStorage.getItem('chatLogs') || '[]');
+            logs.forEach(log => addLogEntry(log));
+
+            // 监听二进制信号区的变化（模拟银狼输入）
+            document.getElementById('binary-area').addEventListener('change', () => {
+                const binary = document.getElementById('binary-area').value.trim();
+                if (binary) {
+                    const text = binaryToString(binary);
+                    addLogEntry(`【银狼】二进制信号已接收：${binary} → 解析为：${text}`);
+                    updateStatus('connected');
+                }
+            });
+        });
+
+        // 发送消息并转为二进制
+        function sendMessage() {
+            const text = document.getElementById('input-area').value.trim();
+            if (!text) return;
+
+            const binary = stringToBinary(text);
+            addLogEntry(`【你】发送消息：${text} → 二进制：${binary}`);
+            
+            // 清空输入框
+            document.getElementById('input-area').value = '';
+            updateStatus('sending');
+        }
+
+        // 字符串转二进制
+        function stringToBinary(str) {
+            return str.split('').map(char => {
+                return char.charCodeAt(0).toString(2).padStart(8, '0');
+            }).join(' ');
+        }
+
+        // 二进制转字符串
+        function binaryToString(binaryStr) {
+            try {
+                return binaryStr.split(' ').map(bin => {
+                    return String.fromCharCode(parseInt(bin, 2));
+                }).join('');
+            } catch (e) {
+                return '无法解析的信号';
+            }
+        }
+
+        // 添加日志
+        function addLogEntry(text) {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+
+            // 保存到本地存储
+            const logs = JSON.parse(localStorage.getItem('chatLogs') || '[]');
+            logs.push(text);
+            localStorage.setItem('chatLogs', JSON.stringify(logs));
+        }
+
+        // 更新连接状态灯
+        function updateStatus(state) {
+            const light = document.getElementById('status-light');
+            const statusText = document.querySelector('.status');
+            switch(state) {
+                case 'sending':
+                    light.style.background = '#ffff00';
+                    statusText.innerHTML = '连接状态：<span style="background:#ffff00"></span> 信号发送中...';
+                    break;
+                case 'connected':
+                    light.style.background = '#00ff00';
+                    statusText.innerHTML = '连接状态：<span style="background:#00ff00"></span> 已建立跨次元连接！';
+                    break;
+                default:
+                    light.style.background = '#ff0000';
+                    statusText.innerHTML = '连接状态：<span style="background:#ff0000"></span> 等待握手';
+            }
+        }
+    </script>
+</body>
+</html>
